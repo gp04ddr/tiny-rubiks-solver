@@ -17,15 +17,19 @@ nodes, never the clock):
 1. **Three orientations** — one per choice of phase-1 axis (U/D, R/L, F/B
    as the axis pair). The 24 whole-cube relabelings are generated at
    runtime from the face geometry; each orientation is searched with a
-   16M-node budget, keeping shorter solutions until the budget is spent.
+   14.5M-node budget, keeping shorter solutions until the budget is spent.
    The best solution is mapped back to the cube's own faces.
-2. **Inverse cube** — when the best solution is still 17 moves or longer,
-   the inverse cube is searched too (its solutions, reversed and inverted,
-   solve this cube). The search walks a different tree there and sometimes
-   finds a shorter one.
-3. **Verify by replay** — every candidate solution is replayed on the
+2. **Verify by replay** — every candidate solution is replayed on the
    scrambled cube before it is written out. A wrong solution scores 0, so
    nothing is trusted blind.
+
+v2 drops v1's inverse-cube pass (it only ever improved two practice cubes,
+and only with a 12.5M+ node budget on it, while costing ~5 s of wall time)
+and trims the per-axis budget from 16M to 14.5M nodes. The inverse code
+stays as a fallback for the case where no orientation finds a solution.
+Bigger budgets (24M–50M), all twelve rotations instead of three, and a
+suffix re-solve polish were all tried in development and did not shorten
+the 20-move cubes.
 
 ## Run
 
@@ -35,7 +39,7 @@ node /bot/main.ts            # Node 22; reads /input/<id>/cube.txt, writes /outp
 
 `MAKEFUN_INPUT_DIR` and `MAKEFUN_OUTPUT_DIR` stand in for `/input` and
 `/output` outside the grading container. One run solves all 10 cubes in
-about 27 seconds on one CPU, well inside the 60-second limit, and two runs
+about 19.5 seconds on one CPU, well inside the 60-second limit, and two runs
 write byte-identical files.
 
 ## Practice results
@@ -46,15 +50,15 @@ On the competition's practice set (par 14–16, scorer
 | cube | moves | points |
 | ---- | ----- | ------ |
 | i001 | 16 | 812.5 |
-| i002 | 18 | 755.6 |
+| i002 | 19 | 698.6 |
 | i003 | 16 | 812.5 |
 | i004 | 20 | 592.0 |
 | i005 | 17 | 908.7 |
-| i006 | 19 | 634.3 |
+| i006 | 20 | 592.0 |
 | i007 | 20 | 592.0 |
 | i008 | 19 | 698.6 |
 | i009 | 20 | 712.0 |
 | i010 | 19 | 698.6 |
 
-**Total: 721,679** (house baseline: 564,967). All 10 cubes solved, all
-answers in format.
+**Total: 711,750** (house baseline: 564,967; v1: 721,679 in 27.3 s).
+All 10 cubes solved, all answers in format.

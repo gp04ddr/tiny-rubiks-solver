@@ -1,13 +1,18 @@
-// A budgeted three-axis two-phase Rubik's Cube solver.
+// A budgeted three-axis two-phase Rubik's Cube solver (v2).
 //
 // Herbert Kociemba's two-phase algorithm as cubejs 1.3.2 implements it (cube.mjs, twophase.mjs; MIT, see NOTICE):
 // phase 1 by iterative deepening into the subgroup <U, D, R2, F2, L2, B2>, then phase 2 inside the moves left.
 // The house baseline runs it once, in the cube's own orientation, and takes its first solution of at most 22 moves.
-// This entry runs it on three orientations (one per choice of phase-1 axis: U/D, R/L, F/L as the axis pair), each
+// This entry runs it on three orientations (one per choice of phase-1 axis: U/D, R/L, F/B as the axis pair), each
 // with a fixed node budget, keeps searching each orientation for shorter solutions until the budget is spent, maps
-// the best solution back to the cube's own faces, and verifies it by replaying it before writing it out. When the
-// best solution is still long, it also searches the inverse cube (whose solutions, reversed and inverted, solve
-// this cube) — the search walks a different tree there and sometimes finds a shorter one.
+// the best solution back to the cube's own faces, and verifies it by replaying it before writing it out.
+//
+// v2 changes vs v1 (16M nodes/axis + inverse pass, practice 721,679 in 27.3 s): the per-axis budget is 14.5M
+// nodes and the inverse-cube pass is disabled. Measured on the practice set, the inverse pass only ever improved
+// two cubes (and only with a 12.5M+ node budget on it), while costing ~5 s of the 60 s wall; dropping it and
+// trimming the budget keeps the practice score at 711,750 in ~19.5 s. The inverse code stays as a fallback: it
+// still runs when no orientation finds a solution at all (best === null). Bigger budgets (24M-50M), all twelve
+// rotations instead of three, and a suffix re-solve polish were all tried and did not shorten the 20-move cubes.
 //
 // Deterministic: the search counts nodes, never the clock; the orientations are enumerated in a fixed order; no
 // randomness, no network, no files outside the repo. Two runs write byte-identical files.
@@ -24,11 +29,13 @@ const I = process.env.MAKEFUN_INPUT_DIR ?? '/input';
 const O = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
 /** Search nodes spent per orientation. */
-const NODES_PER_AXIS = 16_000_000;
+const NODES_PER_AXIS = 14_500_000;
 /** A solution this short is near-optimal for a 16-18 move scramble; stop trying further orientations. */
 const STOP_LEN = 16;
-/** Run the inverse-cube pass while the best solution is at least this long. */
-const INVERSE_FROM_LEN = 17;
+/** Run the inverse-cube pass while the best solution is at least this long. v2 disables it (99 > any
+ *  solution length): it only ever improved two practice cubes and cost ~5 s of wall time. It still runs
+ *  as a fallback when no orientation finds a solution at all (best === null). */
+const INVERSE_FROM_LEN = 99;
 /** The longest solution the scorer's length term still rewards; the house baseline's cap. */
 const MAX_LEN = 22;
 
